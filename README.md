@@ -1,87 +1,167 @@
-# Motion Work Physiotherapy & Rehabilitation Centre — Website
+# Motion Work Physiotherapy — Vercel edition (Astro)
 
-A responsive single-page site for Motion Work, Badowala, Dehradun.
-Built with **React 19 + Vite + TypeScript + Tailwind CSS v4 + Framer Motion + Lucide icons**.
+A static, Vercel Hobby–ready rebuild of the Motion Work Physiotherapy & Rehabilitation Centre website
+(Badowala, Dehradun). It is fully self-contained: it does **not** depend on the parent project folder.
+
+- **Stack:** Astro 7 (static output) · TypeScript · Tailwind CSS v4 · Content Collections · MDX blog
+- **Client JS:** one small vanilla TypeScript file (~4 KB gzipped). No React, no SSR, no API routes, no serverless functions.
+- **Pages:** `/`, `/privacy-policy/`, `/disclaimer/`, `404`, and `/blog/` + `/blog/<slug>/` once articles exist.
+
+---
 
 ## Run locally
 
-Requires Node.js 20+.
+Requires Node.js **22.23.4 or newer**.
 
-```powershell
+```bash
+cd vercel-deployment
 npm install
-npm run dev        # http://localhost:5173
+npm run dev        # http://localhost:4321
 ```
 
-## Build & preview
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Type-check (`astro check`) then build static files to `dist/` |
+| `npm run preview` | Serve the built `dist/` folder locally |
+| `npm run check` | Type-check only |
 
-```powershell
-npm run build      # type-checks, then outputs static files to /dist
-npm run preview    # serves /dist locally
+---
+
+## Deploy to Vercel (free Hobby plan)
+
+### 1. Put the code on GitHub
+
+You can push the whole parent project or only this folder; both work.
+
+**Whole project (this folder stays a subfolder):**
+
+```bash
+cd MotionWorks                       # the parent folder
+git init
+git add .
+git commit -m "Motion Work website"
+git branch -M main
+git remote add origin https://github.com/<your-user>/<your-repo>.git
+git push -u origin main
 ```
 
-## Deploy
+`node_modules`, `dist`, `.astro` and `.env` files are already ignored by `.gitignore`.
 
-`/dist` is a fully static site. You can host it anywhere:
+### 2. Import into Vercel
 
-- **Netlify / Vercel / Cloudflare Pages**: build command `npm run build`, output directory `dist`.
-- **Shared hosting (cPanel, Hostinger, etc.)**: run `npm run build` and upload the *contents* of `dist/` to `public_html/`.
+1. Sign in at <https://vercel.com> with GitHub → **Add New… → Project** → pick the repository → **Import**.
+2. **Root Directory:** click *Edit* and choose **`vercel-deployment`**. Skip this if the repo contains only this folder.
+3. **Framework Preset:** *Astro* (auto-detected). Leave the defaults:
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+   - Install Command: `npm install`
+4. (Optional) **Environment Variables:** add `SITE_URL` (see below).
+5. Click **Deploy**.
 
-No server rewrites are needed. The legal pages use hash routes (`#/privacy-policy`, `#/disclaimer`).
+No `vercel.json` is needed. Every push to `main` redeploys automatically, and pull requests get preview URLs.
 
-### Before going live
-1. Set the real domain in `src/config/site.ts` → `url`, and update the domain in `public/robots.txt` and `public/sitemap.xml`.
-2. Replace `reviews.googleProfileUrl` with the clinic's Google Business Profile review link.
-3. Optional: paste the exact "Embed a map" URL from Google Maps and set `address.geo` coordinates.
-4. Add real photos (see below) and Dr. Shivam Sharma's verified credentials.
+### 3. Custom domain (optional)
 
-## Editing content: `src/config/site.ts`
+In Vercel, go to **Project → Settings → Domains**, add your domain and follow the DNS instructions. Then set `SITE_URL` to that
+domain and redeploy, so canonical links, the sitemap and social tags use it.
 
-All business details live in **one file**:
+---
 
-| What | Where in `site.ts` |
-|---|---|
-| Name, phone, WhatsApp number & message | `site.contact` |
-| Address, map query, coordinates | `site.address` |
-| Working hours (also drive the "Open now" badge and structured data) | `site.hours` |
-| Google rating, review count, profile link, verified reviews | `site.reviews` |
-| Doctor bio, portrait, **credentials (empty by default)**, areas of care | `site.doctor` |
-| Social links (hidden while `href` is empty) | `site.social` |
-| Hero, intro, treatment & OG images | `site.images` |
-| Services, conditions, treatments, why-us, FAQs, gallery | exported arrays |
+## Environment variables
 
-SEO meta tags and JSON-LD (`MedicalBusiness` + `FAQPage`) are generated from this file at build time by a small plugin in `vite.config.ts`.
+There are **no secrets** in this project. One optional, public variable is supported:
 
-### Images
-- Hero, intro, service and treatment images are **illustrative stock photos from Unsplash**, served as WebP/AVIF. They are not labelled as clinic photos.
-- The **gallery and doctor portrait are clearly labelled placeholders**. Put real photos in `public/images/` (WebP, about 1600px wide), then:
-  - gallery: `{ title: 'Clinic reception', src: '/images/reception.webp' }`
-  - portrait: `doctor.portrait: '/images/dr-shivam.webp'`
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `SITE_URL` | No | Public site URL without a trailing slash, e.g. `https://www.motionworkphysio.in`. Used for canonical URLs, Open Graph tags, `robots.txt` and the sitemap. |
 
-### Integrity rules built into the content
-- No invented qualifications, experience, awards or testimonials. Credentials render only when you fill them in.
-- Patient reviews appear only if you add verified entries to `reviews.verified`.
-- The enquiry form has no backend. It validates the input and then opens WhatsApp with a pre-filled message. The success screen tells the patient to **press Send in WhatsApp** to complete the enquiry.
+The site URL is chosen in this order:
+
+1. `SITE_URL`
+2. Vercel's built-in `VERCEL_PROJECT_PRODUCTION_URL`, which Vercel sets automatically
+3. A placeholder in `astro.config.mjs`
+
+Copy `.env.example` to `.env` for local use; `.env` is git-ignored.
+
+---
+
+## Editing content
+
+| What | Where |
+| --- | --- |
+| Clinic name, phone, WhatsApp, address, hours, doctor, ratings, SEO title/description, social links, hero images | `src/config/site.ts` |
+| Services, conditions, treatments, "why choose us", gallery, FAQs | `src/content/data/*.json` (validated by `src/content.config.ts`) |
+| Legal pages | `src/pages/privacy-policy.astro`, `src/pages/disclaimer.astro` |
+| Colours, fonts, animations | `src/styles/global.css` |
+
+Each JSON item has an `order` field that controls its position. If a value doesn't match the schema, the build fails with a
+clear message instead of publishing a broken page.
+
+### Doctor's credentials and portrait
+
+`doctor.credentials` and `doctor.portrait` in `site.ts` are intentionally empty. Add them only once they are verified.
+The portrait can be a file in `public/images/` (e.g. `/images/dr-shivam.jpg`).
+
+### Clinic photos
+
+The gallery shows labelled placeholders until real photos are added. Put images in `public/images/gallery/` and set `src`
+(and a descriptive `alt`) for each item in `src/content/data/gallery.json`. Other photos are illustrative stock images from
+Unsplash, served from Unsplash's CDN in AVIF/WebP with responsive sizes. Swap them for clinic photos when available.
+
+### Writing a blog article
+
+1. Copy `src/content/blog/_example-post.mdx.txt` to `src/content/blog/my-article.mdx`.
+2. Edit the front matter (`title`, `description`, `pubDate`, …) and write in Markdown/MDX.
+3. Set `draft: false` and push.
+
+The `/blog/` page, the **Blog** nav link, sitemap entries and Article structured data appear automatically. While there
+are no published articles, none of the blog pages exist, so there are no empty pages.
+
+---
+
+## SEO
+
+- Per-page `<title>`, meta description, canonical URL, Open Graph and Twitter cards
+- JSON-LD:
+  - `MedicalBusiness` / `Physiotherapy`: address, opening hours, lead physiotherapist, rating 5.0 from 7 Google reviews
+  - `FAQPage`
+  - `Article` on blog posts
+- `sitemap-index.xml` (via `@astrojs/sitemap`) and `robots.txt`. The 404 page is `noindex` and left out of the sitemap.
+- Legacy URLs from the previous single-page app (`/#/privacy-policy`, `/#/disclaimer`) are redirected in the browser to
+  `/privacy-policy/` and `/disclaimer/`. Hash fragments never reach the server, so a server-side redirect isn't possible.
+
+---
 
 ## Project structure
 
 ```
-src/
-  config/site.ts         ← all editable content
-  lib/links.ts           ← tel / WhatsApp / Maps URL helpers
-  components/            ← one file per section + shared motion primitives
-  App.tsx, main.tsx, index.css
-public/                  ← favicon, robots.txt, sitemap.xml, manifest
+vercel-deployment/
+├─ astro.config.mjs        # static output, site URL, MDX + sitemap, Tailwind
+├─ public/                 # favicon, manifest (copied as-is)
+└─ src/
+   ├─ components/          # one .astro file per section (Header, Hero, Services, …)
+   ├─ config/site.ts       # business details & SEO copy
+   ├─ content/data/*.json  # services, conditions, treatments, FAQs, gallery, …
+   ├─ content/blog/        # MD/MDX articles
+   ├─ content.config.ts    # collection schemas
+   ├─ layouts/             # BaseLayout (head/SEO), PageLayout (sub-pages)
+   ├─ lib/                 # links, image URLs, JSON-LD, blog helpers
+   ├─ pages/               # routes
+   ├─ scripts/main.ts      # all interactivity (vanilla TS)
+   └─ styles/global.css    # theme tokens, components, animations
 ```
 
-## Animations
-Built with Framer Motion. All motion is turned off for users who set `prefers-reduced-motion`. The site includes:
-- a clip-path reveal on the hero image
-- masked line-by-line headlines
-- a hand-drawn "motion line"
-- a scroll progress bar and a sliding active-nav pill
-- staggered scroll reveals
-- a cursor spotlight on service cards
-- an interactive conditions panel
-- a timeline spine in "Why Choose Us"
-- a shared-element gallery lightbox
-- counters for verified data only (5.0 rating, 7 reviews)
+---
+
+## Free-tier notes and limitations
+
+- **Vercel Hobby is for personal, non-commercial use.** A business site for a clinic may need the Pro plan under
+  Vercel's terms. A static Astro site also runs unchanged on Netlify, Cloudflare Pages or GitHub Pages.
+- Bandwidth is light because images come from Unsplash's CDN and the site is plain static HTML/CSS. Self-hosted
+  photos you add later count towards Vercel bandwidth (Hobby includes 100 GB/month).
+- The booking form has **no backend**. It validates input, then opens WhatsApp with a prefilled message; nothing is stored
+  or emailed. Adding email delivery would need a third-party form service or a serverless function.
+- Third-party requests: Google Fonts, Unsplash images, the Google Maps embed (loaded only when scrolled into view) and wa.me links.
+- `npm audit` reports moderate advisories in build-time tooling (`css-what`, pulled in by the type-checker). They don't ship
+  to visitors.
